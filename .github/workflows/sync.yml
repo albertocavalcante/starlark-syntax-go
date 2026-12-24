@@ -18,11 +18,10 @@ on:
         type: boolean
         default: false
 
-# NOTE: We use Eukia App token for all git operations (push, tag creation).
-# The App token has its own permissions granted by the GitHub App installation.
-# Setting contents: write here for clarity, though the App token overrides this.
+# NOTE: We use Eukia App token for all git operations (push, tag creation);
+# the GITHUB_TOKEN itself only needs read access.
 permissions:
-  contents: write
+  contents: read
 
 env:
   COPYBARA_VERSION: "20251215"
@@ -40,11 +39,13 @@ jobs:
           private-key: ${{ secrets.EUKIA_APP_PRIVATE_KEY }}
           owner: albertocavalcante
           repositories: starlark-syntax-go
+          permission-contents: write
 
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
+          persist-credentials: false
           token: ${{ steps.eukia.outputs.token }}
 
       - name: Set up Java
@@ -71,7 +72,9 @@ jobs:
           git config --global user.name "Eukia[bot]"
           git config --global user.email "eukia[bot]@users.noreply.github.com"
           git config --global credential.helper store
-          echo "https://x-access-token:${{ steps.eukia.outputs.token }}@github.com" > ~/.git-credentials
+          echo "https://x-access-token:${STEPS_EUKIA_OUTPUTS_TOKEN}@github.com" > ~/.git-credentials
+        env:
+          STEPS_EUKIA_OUTPUTS_TOKEN: ${{ steps.eukia.outputs.token }}
 
       - name: Run Copybara (Validate)
         if: ${{ inputs.dry_run == true }}
@@ -105,8 +108,10 @@ jobs:
           java -jar /tmp/copybara_deploy.jar migrate \
             .copybara/copy.bara.sky \
             sync-bzl-parser \
-            ${{ steps.flags.outputs.flags }} \
+            ${STEPS_FLAGS_OUTPUTS_FLAGS} \
           && exit 0 || { rc=$?; [[ $rc -eq 4 ]] && echo "No changes to sync" && exit 0 || exit $rc; }
+        env:
+          STEPS_FLAGS_OUTPUTS_FLAGS: ${{ steps.flags.outputs.flags }}
 
       - name: Sync Starlark Parser
         if: ${{ inputs.dry_run != true }}
@@ -114,8 +119,10 @@ jobs:
           java -jar /tmp/copybara_deploy.jar migrate \
             .copybara/copy.bara.sky \
             sync-starlark-parser \
-            ${{ steps.flags.outputs.flags }} \
+            ${STEPS_FLAGS_OUTPUTS_FLAGS} \
           && exit 0 || { rc=$?; [[ $rc -eq 4 ]] && echo "No changes to sync" && exit 0 || exit $rc; }
+        env:
+          STEPS_FLAGS_OUTPUTS_FLAGS: ${{ steps.flags.outputs.flags }}
 
   generate-version:
     name: Generate VERSION.json
@@ -131,12 +138,13 @@ jobs:
           private-key: ${{ secrets.EUKIA_APP_PRIVATE_KEY }}
           owner: albertocavalcante
           repositories: starlark-syntax-go
+          permission-contents: write
 
       # IMPORTANT: Use ref: main to get latest commits from sync job.
       # Without this, checkout would use the SHA that triggered the workflow,
       # missing any commits pushed by the sync job (race condition).
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 # zizmor: ignore[artipacked] later `git push` needs the App token persisted by checkout
         with:
           ref: main
           token: ${{ steps.eukia.outputs.token }}
@@ -198,6 +206,7 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           ref: main
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@7a3fe6cf4cb3a834922a1244abfce67bcef6a0c5 # v6.2.0
@@ -224,6 +233,7 @@ jobs:
           private-key: ${{ secrets.EUKIA_APP_PRIVATE_KEY }}
           owner: albertocavalcante
           repositories: starlark-syntax-go
+          permission-contents: write
 
       # IMPORTANT: Use ref: main to tag the latest commit (including VERSION.json).
       - name: Checkout
@@ -231,6 +241,7 @@ jobs:
         with:
           ref: main
           token: ${{ steps.eukia.outputs.token }}
+          persist-credentials: false
 
       - name: Create release tag
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
