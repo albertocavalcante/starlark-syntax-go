@@ -31,6 +31,7 @@ jobs:
   sync:
     name: Sync Upstream Sources
     runs-on: ubuntu-latest
+    environment: eukia
     steps:
       - name: Generate Eukia App Token
         id: eukia
@@ -120,6 +121,7 @@ jobs:
   generate-version:
     name: Generate VERSION.json
     runs-on: ubuntu-latest
+    environment: eukia
     needs: sync
     if: ${{ inputs.dry_run != true }}
     steps:
@@ -213,6 +215,7 @@ jobs:
   release:
     name: Create Release Tag
     runs-on: ubuntu-latest
+    environment: eukia
     needs: validate
     if: ${{ inputs.dry_run != true }}
     steps:
