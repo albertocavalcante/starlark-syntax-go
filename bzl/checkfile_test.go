@@ -26,6 +26,9 @@ import (
 )
 
 func TestFilesMatch(t *testing.T) {
+	if os.Getenv("TEST_SRCDIR") == "" {
+		t.Skip("generated parser comparison requires Bazel runfiles")
+	}
 	testdata := path.Join(os.Getenv("TEST_SRCDIR"), os.Getenv("TEST_WORKSPACE"), "build")
 
 	generated, err := os.ReadFile(path.Join(testdata, "parse.y.baz.go"))

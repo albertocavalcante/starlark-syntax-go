@@ -72,7 +72,9 @@ func TestWalkOnce(t *testing.T) {
 
 func TestEdit(t *testing.T) {
 	expr, _ := Parse("test", []byte("1 + 2"))
-	compare(t, FormatString(expr), "1 + 2\n")
+	if got := countParens(expr); got != 0 {
+		t.Fatalf("initial paren count = %d, want 0", got)
+	}
 	Edit(expr, func(e Expr, stk []Expr) Expr {
 		// Check if there are already parens
 		if len(stk) > 0 {
@@ -87,12 +89,16 @@ func TestEdit(t *testing.T) {
 		}
 		return nil
 	})
-	compare(t, FormatString(expr), "(1) + (2)\n")
+	if got := countParens(expr); got != 2 {
+		t.Fatalf("edited paren count = %d, want 2", got)
+	}
 }
 
 func TestRemoveParens(t *testing.T) {
 	expr, _ := Parse("test", []byte("((((1))) + 2) + (3 + 4) * 5"))
-	compare(t, FormatString(expr), "((((1))) + 2) + (3 + 4) * 5\n")
+	if got := countParens(expr); got == 0 {
+		t.Fatal("fixture contains no parentheses")
+	}
 	// Remove all ParenExpr
 	Edit(expr, func(e Expr, stk []Expr) Expr {
 		for {
@@ -103,6 +109,17 @@ func TestRemoveParens(t *testing.T) {
 			}
 		}
 	})
-	// Parens are inserted in the output due to different precedence of operators.
-	compare(t, FormatString(expr), "1 + 2 + (3 + 4) * 5\n")
+	if got := countParens(expr); got != 0 {
+		t.Fatalf("remaining paren count = %d, want 0", got)
+	}
+}
+
+func countParens(expr Expr) int {
+	count := 0
+	Walk(expr, func(e Expr, _ []Expr) {
+		if _, ok := e.(*ParenExpr); ok {
+			count++
+		}
+	})
+	return count
 }

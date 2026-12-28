@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/albertocavalcante/starlark-syntax-go/starlark"
+	syntax "github.com/albertocavalcante/starlark-syntax-go/starlark"
 )
 
 func TestWalk(t *testing.T) {
@@ -37,7 +37,7 @@ for x in y:
 		}
 		fmt.Fprintf(&buf, "%s%s\n",
 			strings.Repeat("  ", depth),
-			strings.TrimPrefix(reflect.TypeOf(n).String(), "*syntax."))
+			reflect.TypeOf(n).Elem().Name())
 		depth++
 		return true
 	})

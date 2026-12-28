@@ -26,6 +26,7 @@ permissions:
 
 env:
   COPYBARA_VERSION: "20251215"
+  COPYBARA_SHA256: "511989edb17239cbccefb758d8bfcdec89b4294f11e5c70df694ad89698f2ab3"
 
 jobs:
   sync:
@@ -65,6 +66,9 @@ jobs:
         run: |
           curl -fsSL -o /tmp/copybara_deploy.jar \
             "https://github.com/google/copybara/releases/download/v${COPYBARA_VERSION}/copybara_deploy.jar"
+
+      - name: Verify Copybara checksum
+        run: echo "${COPYBARA_SHA256}  /tmp/copybara_deploy.jar" | sha256sum --check --strict
 
       - name: Configure Git
         run: |
@@ -202,13 +206,18 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@7a3fe6cf4cb3a834922a1244abfce67bcef6a0c5 # v6.2.0
         with:
-          go-version: '1.24'
+          go-version-file: go.mod
 
       - name: Build
         run: go build ./...
 
       - name: Test
         run: go test ./...
+
+      - name: Verify module graph
+        run: |
+          go mod tidy -diff
+          go mod verify
 
   release:
     name: Create Release Tag

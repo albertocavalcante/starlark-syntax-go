@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 10
     strategy:
       matrix:
-        go-version: ['1.22', '1.23', '1.24', '1.25']
+        go-version: ['1.25', '1.26']
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -31,13 +31,18 @@ jobs:
       - name: Build
         run: go build ./...
 
-      # NOTE: 0% coverage is expected. We sync source files only, excluding
-      # upstream test files (*_test.go) to avoid pulling in extra dependencies.
+      # The sync imports only tests for the extracted syntax surface;
+      # formatter/rewriter/rule tests remain provenance fixtures.
       - name: Test
         run: go test -race -coverprofile=coverage.out ./...
 
+      - name: Verify module graph
+        run: |
+          go mod tidy -diff
+          go mod verify
+
       - name: SonarCloud Analysis
-        if: matrix.go-version == '1.24'
+        if: matrix.go-version == '1.26'
         uses: SonarSource/sonarcloud-github-action@383f7e52eae3ab0510c3cb0e7d9d150bbaeab838 # v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

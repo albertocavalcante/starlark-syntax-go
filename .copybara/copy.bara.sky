@@ -52,7 +52,12 @@ core.workflow(
             "build/utils.go",
             "labels/labels.go",
             # Tests
-            "build/*_test.go",
+            "build/checkfile_test.go",
+            "build/lex_test.go",
+            "build/parse_test.go",
+            "build/quote_test.go",
+            "build/walk_test.go",
+            "build/testdata/**",
             # Test utilities (synced to internal/ to hide from external users)
             "testutils/*.go",
             # License
@@ -62,7 +67,7 @@ core.workflow(
 
     destination_files = glob(
         include = ["bzl/**", "internal/testutils/**"],
-        exclude = ["bzl/doc.go"],
+        exclude = ["bzl/doc.go", "bzl/fullsurface_testdata/**"],
     ),
 
     mode = "ITERATIVE",

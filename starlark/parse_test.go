@@ -15,9 +15,9 @@ import (
 	"strings"
 	"testing"
 
-	"go.starlark.net/internal/chunkedfile"
+	"github.com/albertocavalcante/starlark-syntax-go/internal/chunkedfile"
+	syntax "github.com/albertocavalcante/starlark-syntax-go/starlark"
 	"go.starlark.net/starlarktest"
-	"github.com/albertocavalcante/starlark-syntax-go/starlark"
 )
 
 func TestExprParseTrees(t *testing.T) {
@@ -374,7 +374,7 @@ func writeTree(out *bytes.Buffer, x reflect.Value) {
 			out.WriteString(v.Name)
 			return
 		}
-		fmt.Fprintf(out, "(%s", strings.TrimPrefix(x.Type().String(), "syntax."))
+		fmt.Fprintf(out, "(%s", x.Type().Name())
 		for i, n := 0, x.NumField(); i < n; i++ {
 			f := x.Field(i)
 			if f.Type() == reflect.TypeFor[syntax.Position]() {
